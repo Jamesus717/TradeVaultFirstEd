@@ -9,8 +9,12 @@ export const revalidate = 300;
 // reopening the listing modal, now answers from cache instantly and
 // refreshes in the background.
 const CACHE_HEADERS = {
-  'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=86400',
+  'Cache-Control': 'public, max-age=300, stale-while-revalidate=86400, stale-if-error=86400',
 };
+
+// Errors must never be cached at the edge (Workers Caching would otherwise
+// apply heuristic freshness to a response with no Cache-Control).
+const NO_STORE = { 'Cache-Control': 'no-store' };
 
 const OPTIONAL_TOKENS = new Set([
   'ex',
@@ -63,7 +67,7 @@ export async function GET(request: Request) {
   }
 
   if (name.length > 60) {
-    return NextResponse.json({ error: { message: 'Search term too long.' } }, { status: 400 });
+    return NextResponse.json({ error: { message: 'Search term too long.' } }, { status: 400, headers: NO_STORE });
   }
 
   const pageSizeNumber = Math.max(1, Math.min(36, Number.parseInt(pageSizeRaw, 10) || 20));
@@ -100,6 +104,6 @@ export async function GET(request: Request) {
   const json = await response.json();
   return NextResponse.json(json, {
     status: response.status,
-    headers: response.ok ? CACHE_HEADERS : undefined,
+    headers: response.ok ? CACHE_HEADERS : NO_STORE,
   });
 }

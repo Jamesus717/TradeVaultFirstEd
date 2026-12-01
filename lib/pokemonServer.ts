@@ -66,7 +66,11 @@ type CachedEntry = { data: unknown; cachedAt: number };
 
 const memoryCache = new Map<string, CachedEntry>();
 
-export const OK_CACHE_CONTROL = 'public, s-maxage=3600, stale-while-revalidate=86400';
+// max-age, not s-maxage: Workers Caching turns stale-while-revalidate and
+// stale-if-error OFF when s-maxage is present. max-age also lets the phone's
+// browser keep a copy.
+export const OK_CACHE_CONTROL =
+  'public, max-age=3600, stale-while-revalidate=86400, stale-if-error=604800';
 
 // GET + JSON with a per-isolate cache. Rules that fix the "Failed to load sets"
 // bug: only successes are cached, errors are never marked cacheable (so the CDN
