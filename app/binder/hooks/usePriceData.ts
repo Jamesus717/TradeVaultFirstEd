@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { CardPrice } from '../types';
+import { fetchWithRetry } from '../../../lib/fetchSets';
 
 // Outside the hook, at module level:
 const pendingRequests = new Map<string, Promise<Response>>();
@@ -55,7 +56,9 @@ export function usePriceData(
             variant: variant ?? '',
           });
 
-          requestPromise = fetch(
+          // Retries 5xx: the route returns 503 when the flaky upstream
+          // fails and there is no stored price yet; a retry usually works.
+          requestPromise = fetchWithRetry(
             `/api/pokemon/price?${params.toString()}`
           );
           pendingRequests.set(cacheKey, requestPromise);
