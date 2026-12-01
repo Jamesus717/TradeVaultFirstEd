@@ -8,8 +8,10 @@ const POKEMON_API_BASE_URL = 'https://api.pokemontcg.io/v2';
 // retry. Failures return in ~200ms, so a few quick retries cost little and
 // turn most of them into successes. Only GETs, only 5xx and network errors —
 // a 4xx is a real answer and is returned as-is.
-const MAX_ATTEMPTS = 4;
-const RETRY_DELAYS_MS = [150, 300, 600];
+// Still ~50% 5xx on 2026-12-01; 4 attempts let ~1 in 16 uncached searches
+// fail, 6 brings that to ~1 in 64 for ~2s extra in the worst case.
+const MAX_ATTEMPTS = 6;
+const RETRY_DELAYS_MS = [150, 300, 500, 700, 900];
 // A hung upstream must not hang the page; a timeout counts as a network error and is retried.
 // The timer also covers reading the body, and a 250-card set page can take
 // ~10s to stream, so this is generous (8s cut big sets off on 2026-10-22).
