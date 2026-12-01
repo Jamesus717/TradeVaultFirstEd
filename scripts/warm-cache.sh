@@ -18,6 +18,7 @@ print(' '.join(s['id'] for s in d[:12]))" 2>/dev/null)
 
 warm() {
   # Retry because upstream fails about half the time; errors are not cached.
+  local code=000
   for _ in 1 2 3 4; do
     code=$(curl -s -o /dev/null -w "%{http_code}" "$BASE$1")
     [ "$code" = "200" ] && { echo "200 $1"; return; }
@@ -25,14 +26,22 @@ warm() {
   done
   echo "$code $1 (gave up)"
 }
-export -f warm; export BASE
 
-{
+URLS=$(
   for s in $OWNED $NEWEST; do
     echo "/api/pokemon/cards?setId=$s&pageSize=250"
     echo "/api/pokemon/sets/$s"
   done
   for q in charizard Charizard pikachu Pikachu eevee mewtwo umbreon; do
     echo "/api/pokemon/search/cards?name=$q&pageSize=12"
-  done
-} | sort -u | xargs -P 3 -I{} bash -c 'warm "$@"' _ {}
+  done | cat
+)
+
+# Three at a time, to stay gentle on the upstream API.
+n=0
+for u in $(echo "$URLS" | sort -u); do
+  warm "$u" &
+  n=$((n + 1))
+  [ $((n % 3)) -eq 0 ] && wait
+done
+wait
