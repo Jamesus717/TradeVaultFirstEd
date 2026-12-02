@@ -11,12 +11,14 @@ BASE="${1:-https://tradevaultfirstedition1.jamesfburt69.workers.dev}"
 
 # Sets people own cards in or list cards from, plus the newest sets.
 OWNED="sv6 sv9 sv1 sv3pt5 sv8pt5 sv10 sv3 neo1 base1 base3 swsh12"
-PY=$(command -v python3 || command -v python || true)
+PY=""
+for p in python3 python; do "$p" -c "import json" >/dev/null 2>&1 && { PY=$p; break; }; done
 [ -z "$PY" ] && echo "warning: no python, only warming owned sets" >&2
 NEWEST=$(curl -s "$BASE/api/pokemon/sets" | "${PY:-false}" -c "import json,sys
 d=json.load(sys.stdin).get('data',[])
 d.sort(key=lambda s:s.get('releaseDate',''),reverse=True)
 print(' '.join(s['id'] for s in d[:12]))" 2>/dev/null)
+[ -z "$NEWEST" ] && echo "warning: could not read newest sets" >&2
 
 warm() {
   # Retry because upstream fails about half the time; errors are not cached.
