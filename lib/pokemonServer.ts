@@ -46,7 +46,11 @@ export async function pokemonFetch(path: string, init?: RequestInit) {
     if (attempt > 0) {
       await sleep(RETRY_DELAYS_MS[attempt - 1] ?? 600);
     }
-    const lastAttempt = attempt === attempts - 1 || Date.now() - startedAt > RETRY_BUDGET_MS;
+    // Checked after each attempt, counting the wait before the next one, so
+    // no attempt starts after the budget.
+    const isLast = () =>
+      attempt === attempts - 1 ||
+      Date.now() - startedAt + (RETRY_DELAYS_MS[attempt] ?? 600) > RETRY_BUDGET_MS;
 
     try {
       const response = await fetch(`${POKEMON_API_BASE_URL}${path}`, {
@@ -54,14 +58,14 @@ export async function pokemonFetch(path: string, init?: RequestInit) {
         ...init,
         headers,
       });
-      if (response.status < 500 || lastAttempt) {
+      if (response.status < 500 || isLast()) {
         return response;
       }
       lastError = new Error(`Pokémon TCG API ${response.status}`);
     } catch (err) {
       lastError = err;
       const timedOut = err instanceof Error && err.name === 'TimeoutError';
-      if (lastAttempt || timedOut) {
+      if (timedOut || isLast()) {
         throw err;
       }
     }

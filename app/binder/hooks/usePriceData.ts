@@ -59,7 +59,8 @@ export function usePriceData(
           // Retries 5xx: the route returns 503 when the flaky upstream
           // fails and there is no stored price yet; a retry usually works.
           requestPromise = fetchWithRetry(
-            `/api/pokemon/price?${params.toString()}`
+            `/api/pokemon/price?${params.toString()}`,
+            1
           );
           pendingRequests.set(cacheKey, requestPromise);
           
