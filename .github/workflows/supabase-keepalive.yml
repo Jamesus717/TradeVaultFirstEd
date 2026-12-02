@@ -23,7 +23,7 @@ jobs:
           # Retry a few times; a cold or just-resumed project can be slow.
           for i in 1 2 3 4 5; do
             body=$(curl -s --max-time 30 -w ' HTTP %{http_code}' "$SITE/api/health") || true
-            echo "attempt $i: $body"
+            echo "attempt $i: ${body:0:200}"
             case "$body" in *'"ok":true'*) exit 0 ;; esac
             sleep 20
           done
