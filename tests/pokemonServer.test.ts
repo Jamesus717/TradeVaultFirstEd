@@ -21,6 +21,15 @@ describe('pokemonCachedJson fallback', () => {
     expect(await response.json()).toEqual(cards);
   });
 
+  it('uses the fallback when upstream rate-limits with 429', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('slow down', { status: 429 })));
+
+    const response = await pokemonCachedJson('/cards?q=429', 1000, undefined, async () => cards);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('X-Fallback')).toBe('1');
+  });
+
   it('uses the fallback when upstream is unreachable', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => {
       throw new TypeError('fetch failed');

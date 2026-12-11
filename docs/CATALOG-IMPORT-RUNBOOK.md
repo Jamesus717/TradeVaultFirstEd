@@ -9,6 +9,7 @@ Takes about 1 hour. Most of it is waiting for the import, which takes about 20 t
 
 ## 0. Before you start
 - You don't need to merge anything first. The import only needs this branch checked out locally.
+- Needs **Node 22.12 or newer** (`node -v`). Checked on 22.14.
 - Use PowerShell in the main repo folder: `C:\Users\james\Documents\1TradeVault\TradeVaultFirstEd`.
 - That folder's `.env.local` already has `NEXT_PUBLIC_SUPABASE_URL` and `POKEMON_TCG_API_KEY`.
 
@@ -38,7 +39,7 @@ npm ci
 ```powershell
 node --env-file=.env.local --experimental-strip-types scripts/import-catalog.ts --sets=all --out=catalog-dryrun.json
 ```
-- Each set prints one line, for example `sv6  226 cards, TCGdex 226, matched 226/226`.
+- Each set prints one line, for example `sv6 … 226 cards, TCGdex 226, matched 226/226`.
 - At the end you should see about **176 sets and 20k cards**.
 - If some sets fail, it prints a line like `--sets=sv3,swsh9`. That's fine: the next step retries them.
 - `catalog-dryrun.json` is a local copy. Delete it afterwards. It's not needed and shouldn't be committed.

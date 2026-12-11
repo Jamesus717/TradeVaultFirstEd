@@ -121,7 +121,8 @@ export async function pokemonCachedJson(
       });
     }
 
-    if (response.status >= 500) {
+    // A 429 (rate limited) is as much an outage for our users as a 5xx.
+    if (response.status >= 500 || response.status === 429) {
       const fromFallback = await fallback?.();
       if (fromFallback) {
         return fallbackResponse(fromFallback);
