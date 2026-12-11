@@ -28,6 +28,16 @@ describe('pokemonCachedJson fallback', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('X-Fallback')).toBe('1');
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+  });
+
+  it('passes a 429 through, uncached, when there is no fallback answer', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('slow down', { status: 429 })));
+
+    const response = await pokemonCachedJson('/cards?q=429-none', 1000, undefined, async () => null);
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
   });
 
   it('uses the fallback when upstream is unreachable', async () => {
