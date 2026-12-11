@@ -54,7 +54,13 @@ const DEV_MODE =
 // nothing user-specific in the response — so the browser and CDN can serve
 // repeats. Applied to successful responses only; errors must not stick around.
 const PRICE_CACHE_HEADERS = {
-  'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
+  'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400, stale-if-error=604800',
+};
+
+// Errors and stale fallbacks must not be cached at the edge: Workers Caching
+// gives a response with no Cache-Control heuristic freshness (2h for a 200).
+const NO_STORE_HEADERS = {
+  'Cache-Control': 'no-store',
 };
 
 const PRICE_COLUMNS =
@@ -225,7 +231,7 @@ export async function GET(request: Request) {
   const variant = url.searchParams.get('variant') ?? '';
 
   if (!cardId || !cardName) {
-    return NextResponse.json({ error: 'Missing required params' }, { status: 400 });
+    return NextResponse.json({ error: 'Missing required params' }, { status: 400, headers: NO_STORE_HEADERS });
   }
 
   const memoryKey = `${cardId}|${isBaseVariant(variant) ? 'base' : variant}`;
@@ -293,17 +299,17 @@ export async function GET(request: Request) {
       // Upstream is flaky (see lib/pokemonServer.ts). An out-of-date price
       // beats no price, so fall back to whatever card_prices last held.
       const stale = await readStalePrice(cardId, variant);
-      if (stale) return NextResponse.json(stale);
+      if (stale) return NextResponse.json(stale, { headers: NO_STORE_HEADERS });
       throw upstreamErr;
     }
 
     if (!fx) {
-      return NextResponse.json({ error: 'Price data temporarily unavailable' }, { status: 503 });
+      return NextResponse.json({ error: 'Price data temporarily unavailable' }, { status: 503, headers: NO_STORE_HEADERS });
     }
 
     const price = card ? priceFromCard(card, variant, fx) : null;
     if (!price) {
-      return NextResponse.json({ error: 'No price data found', cardId }, { status: 404 });
+      return NextResponse.json({ error: 'No price data found', cardId }, { status: 404, headers: NO_STORE_HEADERS });
     }
 
     const responseData: PriceResponse = {
@@ -347,6 +353,6 @@ export async function GET(request: Request) {
     return NextResponse.json(responseData, { headers: PRICE_CACHE_HEADERS });
   } catch (err) {
     console.error('[price route] error:', err);
-    return NextResponse.json({ error: 'Price data temporarily unavailable' }, { status: 503 });
+    return NextResponse.json({ error: 'Price data temporarily unavailable' }, { status: 503, headers: NO_STORE_HEADERS });
   }
 }

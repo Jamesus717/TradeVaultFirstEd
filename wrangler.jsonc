@@ -5,6 +5,12 @@
   "keep_vars": true,
   "compatibility_date": "2026-05-07",
   "compatibility_flags": ["nodejs_compat"],
+  // Workers Caching: Cloudflare serves cacheable responses (per Cache-Control)
+  // from the edge without running the Worker. Works on workers.dev, unlike the
+  // Cache API. Pages are prerendered and auth is client-side, so nothing
+  // user-specific is cached. The key includes the Worker version, so each
+  // deploy starts cold.
+  "cache": { "enabled": true },
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"

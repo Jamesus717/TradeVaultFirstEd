@@ -9,7 +9,7 @@ export async function GET(request: Request) {
   const pageSize = url.searchParams.get('pageSize') ?? '250';
 
   if (!setId) {
-    return NextResponse.json({ error: { message: 'Missing setId' } }, { status: 400 });
+    return NextResponse.json({ error: { message: 'Missing setId' } }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
   }
 
   const query = new URLSearchParams({ q: `set.id:${setId}`, pageSize });
@@ -17,6 +17,6 @@ export async function GET(request: Request) {
   return pokemonCachedJson(
     `/cards?${query.toString()}`,
     24 * 60 * 60 * 1000,
-    'public, s-maxage=86400, stale-while-revalidate=604800'
+    'public, max-age=86400, stale-while-revalidate=604800, stale-if-error=604800'
   );
 }

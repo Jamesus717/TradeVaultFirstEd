@@ -1,0 +1,31 @@
+# Keeps the free-tier Supabase project from pausing (it pauses after ~7 idle
+# days). Calls the live site's /api/health, which does a one-row Supabase
+# read with the public key the Worker already has. No secrets needed here.
+name: Supabase keep-alive
+
+on:
+  schedule:
+    - cron: '17 6 * * *' # daily, 06:17 UTC
+  workflow_dispatch: # run by hand from the Actions tab (also used to test it)
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping /api/health
+        env:
+          SITE: https://tradevaultfirstedition1.jamesfburt69.workers.dev
+        run: |
+          # Retry a few times; a cold or just-resumed project can be slow.
+          for i in 1 2 3 4 5; do
+            body=$(curl -s --max-time 30 -w ' HTTP %{http_code}' "$SITE/api/health") || true
+            echo "attempt $i: ${body:0:200}"
+            case "$body" in *'"ok":true'*) exit 0 ;; esac
+            sleep 20
+          done
+          echo "::error::Supabase health check failed. The project may be paused: restore it in the Supabase dashboard."
+          exit 1
